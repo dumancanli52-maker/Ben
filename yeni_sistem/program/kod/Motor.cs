@@ -152,22 +152,37 @@ namespace YeniSistem
         static int Say(List<Tahmin> l, bool oyna) { int n = 0; foreach (Tahmin t in l) if (t.Oyna == oyna) n++; return n; }
 
         // ---------- indirme ----------
+        // 156: site yavaşlar ya da cevap vermezse program saatlerce beklemesin: istek 15 sn, en çok 2 deneme, "bulunamadı" (404) tekrar denenmez;
+        // alınamayan adres 6 saat yeniden istenmez; art arda 10 istek alınamazsa 5 dakika siteye gidilmez (eldeki veriyle devam edilir).
+        static readonly object sayKilit = new object();
+        static Dictionary<string, DateTime> alinamayan = new Dictionary<string, DateTime>();
+        static int ardisik; static DateTime bekleBitis = DateTime.MinValue;
+        public static int Indirilen, Alinamayan; public static string SonHata = "";
+        public static bool SiteBekleniyor { get { lock (sayKilit) return DateTime.Now < bekleBitis; } }
+
         internal static string Indir(string adres)
         {
             Exception son = null;
-            for (int d = 0; d < 3; d++)
+            for (int d = 0; d < 2; d++)
             {
                 try
                 {
                     HttpWebRequest r = (HttpWebRequest)WebRequest.Create(adres);
-                    r.Accept = "application/json"; r.Timeout = 30000; r.ReadWriteTimeout = 60000;
+                    r.Accept = "application/json"; r.Timeout = 15000; r.ReadWriteTimeout = 30000;
                     r.UserAgent = "Mozilla/5.0";
                     r.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
                     using (HttpWebResponse c = (HttpWebResponse)r.GetResponse())
                     using (StreamReader sr = new StreamReader(c.GetResponseStream(), Encoding.UTF8))
                         return sr.ReadToEnd();
                 }
-                catch (Exception e) { son = e; Thread.Sleep(1000 + 2000 * d); }
+                catch (WebException e)
+                {
+                    son = e;
+                    HttpWebResponse hr = e.Response as HttpWebResponse;
+                    if (hr != null && (hr.StatusCode == HttpStatusCode.NotFound || hr.StatusCode == HttpStatusCode.BadRequest)) break;
+                    if (d == 0) Thread.Sleep(1500);
+                }
+                catch (Exception e) { son = e; if (d == 0) Thread.Sleep(1500); }
             }
             throw new Exception("indirilemedi: " + adres + " (" + (son == null ? "" : son.Message) + ")");
         }
@@ -176,15 +191,31 @@ namespace YeniSistem
         internal static string Getir(string onbellek, string yol, double yasSaat)
         {
             string f = Path.Combine(onbellek, yol.Replace('/', '_') + ".json");
-            if (File.Exists(f) && (yasSaat < 0 || (DateTime.Now - File.GetLastWriteTime(f)).TotalHours < yasSaat)) return File.ReadAllText(f, Encoding.UTF8);
+            bool var = File.Exists(f);
+            if (var && (yasSaat < 0 || (DateTime.Now - File.GetLastWriteTime(f)).TotalHours < yasSaat)) return File.ReadAllText(f, Encoding.UTF8);
+            lock (sayKilit)
+            {
+                DateTime z;
+                if (DateTime.Now < bekleBitis || (alinamayan.TryGetValue(yol, out z) && (DateTime.Now - z).TotalHours < 6))
+                    return var ? File.ReadAllText(f, Encoding.UTF8) : null;
+            }
             try
             {
                 string s = Indir(Api + yol);
                 if (Json.Oku(s) == null) throw new Exception("bozuk cevap");
                 File.WriteAllText(f, s, new UTF8Encoding(false));
+                lock (sayKilit) { Indirilen++; ardisik = 0; alinamayan.Remove(yol); }
                 return s;
             }
-            catch { return File.Exists(f) ? File.ReadAllText(f, Encoding.UTF8) : null; }
+            catch (Exception e)
+            {
+                lock (sayKilit)
+                {
+                    Alinamayan++; ardisik++; SonHata = e.Message; alinamayan[yol] = DateTime.Now;
+                    if (ardisik >= 10) { bekleBitis = DateTime.Now.AddMinutes(5); ardisik = 0; }
+                }
+                return var ? File.ReadAllText(f, Encoding.UTF8) : null;
+            }
         }
 
         internal static void HepsiniGetir(string onbellek, List<string> yollar, double yasSaat, string ne)
