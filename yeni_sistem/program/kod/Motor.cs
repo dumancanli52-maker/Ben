@@ -159,6 +159,8 @@ namespace YeniSistem
         static int ardisik; static DateTime bekleBitis = DateTime.MinValue;
         public static int Indirilen, Alinamayan; public static string SonHata = "";
         public static bool SiteBekleniyor { get { lock (sayKilit) return DateTime.Now < bekleBitis; } }
+        // 159: true iken siteye hiç gidilmez, yalnız bilgisayardaki veri kullanılır (geçmiş maçların toplu hesabı)
+        public static volatile bool SadeceOnbellek;   // Tekil kilidinin içinde açılıp kapanır
 
         internal static string Indir(string adres)
         {
@@ -193,6 +195,7 @@ namespace YeniSistem
             string f = Path.Combine(onbellek, yol.Replace('/', '_') + ".json");
             bool var = File.Exists(f);
             if (var && (yasSaat < 0 || (DateTime.Now - File.GetLastWriteTime(f)).TotalHours < yasSaat)) return File.ReadAllText(f, Encoding.UTF8);
+            if (SadeceOnbellek) return var ? File.ReadAllText(f, Encoding.UTF8) : null;
             lock (sayKilit)
             {
                 DateTime z;
@@ -212,7 +215,7 @@ namespace YeniSistem
                 lock (sayKilit)
                 {
                     Alinamayan++; ardisik++; SonHata = e.Message; alinamayan[yol] = DateTime.Now;
-                    if (ardisik >= 10) { bekleBitis = DateTime.Now.AddMinutes(5); ardisik = 0; }
+                    if (ardisik >= 8) { bekleBitis = DateTime.Now.AddMinutes(15); ardisik = 0; }   // 159: 15 dk
                 }
                 return var ? File.ReadAllText(f, Encoding.UTF8) : null;
             }

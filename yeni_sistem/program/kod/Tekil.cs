@@ -44,7 +44,8 @@ namespace YeniSistem
             if (bulten == null || (DateTime.Now - bultenZaman).TotalMinutes > BultenDakika)
             {
                 string f = Path.Combine(onbellek, "bulten.json"); string j = null;
-                try { j = Motor.Indir(Motor.BultenAdres); File.WriteAllText(f, j, new UTF8Encoding(false)); } catch { if (File.Exists(f)) j = File.ReadAllText(f, Encoding.UTF8); }
+                if (Motor.SadeceOnbellek && File.Exists(f)) j = File.ReadAllText(f, Encoding.UTF8);
+                else { try { j = Motor.Indir(Motor.BultenAdres); File.WriteAllText(f, j, new UTF8Encoding(false)); } catch { if (File.Exists(f)) j = File.ReadAllText(f, Encoding.UTF8); } }
                 if (j != null) { bulten = SiteVeri.Bulten(j); bultenZaman = DateTime.Now; }
             }
             if (bulten != null) foreach (BultenMac b in bulten) if (b.Kod == kod) { saat = b.Saat; return b.Oran; }
@@ -70,7 +71,18 @@ namespace YeniSistem
         // kok: yeni sistemin veri klasörü (veri\ önbellek); kayitKlasoru: programın kayıt klasörü (geçmiş oranlar için)
         public static Tahmin Analiz(string kok, string kayitKlasoru, string kod, bool gecmis)
         {
-            lock (kilit) { return AnalizIc(kok, kayitKlasoru, kod, gecmis); }
+            return Analiz(kok, kayitKlasoru, kod, gecmis, false);
+        }
+
+        // sadeceOnbellek: siteye gidilmez, yalnız bilgisayardaki veriyle (kayıtların toplu hesabı; site isteklerimizi kısarken beklemesin)
+        public static Tahmin Analiz(string kok, string kayitKlasoru, string kod, bool gecmis, bool sadeceOnbellek)
+        {
+            lock (kilit)
+            {
+                Motor.SadeceOnbellek = sadeceOnbellek;
+                try { return AnalizIc(kok, kayitKlasoru, kod, gecmis); }
+                finally { Motor.SadeceOnbellek = false; }
+            }
         }
 
         static Tahmin AnalizIc(string kok, string kayitKlasoru, string kod, bool gecmis)
