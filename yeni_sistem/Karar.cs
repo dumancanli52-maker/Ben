@@ -17,16 +17,17 @@ namespace YeniSistem
     public static class Karar
     {
         public const double OranEnAz = 1.30;
-        public const string Surum = "yeni sistem 3";   // kayıtlarda karar_kural; değişince kayıtlar yeniden hesaplanır
-        // 28.11.2026 (3. hâl), kullanıcının 9. şartı: HER bahis kendi yüzde dilimine bakılır; dilim = geçmişte en az 60 maç, %59 ve üstü tutmuş aralık, oran 1,30+.
-        // Uyan bahislerin hepsi yazılır, en değerlisi (dilimi geçmişte en çok tutan) OYNA. 4.610 oranlı geçmiş maç (yeni sistemle, şutsuz):
-        // birlikte 1.081 bahis %63,1 (yarılar %60,5 / %65,5), kâr -%9,4. Dilimi olmayan: beraberlik, 1,5 Alt, 3,5 Üst, gol aralıkları (0-1 / 2-3 / 4-5 / 6+).
-        public static readonly string[] Anahtar = new string[] { "15U", "25U", "35A", "25A", "KGY", "MS1", "KGV", "MS2" };
-        public static readonly string[] Ad = new string[] { "1,5 Üst", "2,5 Üst", "3,5 Alt", "2,5 Alt", "KG Yok", "MS 1", "KG Var", "MS 2" };
-        public static readonly double[] Alt = new double[] { 0.60, 0.68, 0.62, 0.60, 0.62, 0.64, 0.68, 0.56 };
-        public static readonly double[] Ust = new double[] { 0.72, 0.86, 0.74, 0.72, 0.80, 0.78, 0.80, 0.80 };
-        public static readonly int[] GecmisMac = new int[] { 80, 98, 273, 272, 119, 85, 117, 169 };
-        public static readonly double[] GecmisTuttu = new double[] { 0.675, 0.653, 0.637, 0.618, 0.613, 0.612, 0.607, 0.598 };
+        public const string Surum = "yeni sistem 4";   // kayıtlarda karar_kural; değişince kayıtlar yeniden hesaplanır
+        // 28.11.2026 (4. hâl), kullanıcının 9. şartı "hepsi tutuyorsa OYNA": her bahis kendi yüzde dilimine bakılır (dilim: geçmişte en az 60 maç, %59+ tutmuş; oran 1,30+).
+        // İki sınamanın İKİSİNDE de tutan bahisler OYNA'ya girer: 4.610 oranlı maç ve kullanıcının kayıtlarından 1.496 maç (programın kendi koduyla).
+        //   1,5 Üst %67,5 / %66,7 · 2,5 Üst %65,3 / %74,1 · 2,5 Alt %61,8 / %69,0 · MS 1 %61,2 / %62,5. Birlikte 4.610 maçta 515 bahis %63,5 (yarılar %61,1 / %65,7), kâr -%9,6.
+        // Girmeyenler (ikinci sınamada %59 altı): MS 2 %57,4, KG Var %55,0, KG Yok %54,2, 3,5 Alt %53,3. Dilimi hiç olmayan: beraberlik, 1,5 Alt, 3,5 Üst, gol aralıkları.
+        public static readonly string[] Anahtar = new string[] { "15U", "25U", "25A", "MS1" };
+        public static readonly string[] Ad = new string[] { "1,5 Üst", "2,5 Üst", "2,5 Alt", "MS 1" };
+        public static readonly double[] Alt = new double[] { 0.60, 0.68, 0.60, 0.64 };
+        public static readonly double[] Ust = new double[] { 0.72, 0.86, 0.72, 0.78 };
+        public static readonly int[] GecmisMac = new int[] { 80, 98, 272, 85 };
+        public static readonly double[] GecmisTuttu = new double[] { 0.675, 0.653, 0.618, 0.612 };
 
         // ekrandaki "Nasıl karar veriyoruz" yazısı: buradaki sabitlerden üretilir (kullanıcının 6. şartı)
         public static string Anlatim()
@@ -46,11 +47,11 @@ namespace YeniSistem
             s.AppendLine("OYNA şartı (hepsi birden):");
             for (int i = 0; i < Anahtar.Length; i++)
                 s.AppendLine("  " + Ad[i] + ": yüzde %" + Math.Round(Alt[i] * 100) + " ile %" + Math.Round(Ust[i] * 100) + " arasında (geçmişte bu dilimde " + GecmisMac[i] + " maç, %" + (GecmisTuttu[i] * 100).ToString("0.0", tr) + " tuttu)");
-            s.AppendLine("  Dilimler: geçmişte o yüzde aralığında en az 60 maç, %59 ve üstü tutmuş (senin şartın).");
+            s.AppendLine("  Dilimler: geçmişte o yüzde aralığında en az 60 maç, %59 ve üstü tutmuş; iki ayrı sınamada da tutan bahis.");
             s.AppendLine("  Sitenin oranı " + OranEnAz.ToString("0.00", tr) + " ve üstü (oran yalnız bu süzgeçte kullanılır, yüzdeye karışmaz).");
             s.AppendLine("  Şartı geçen bahislerin hepsi yazılır; OYNA olarak en değerlisi (dilimi geçmişte en çok tutan) verilir.");
             s.AppendLine();
-            s.AppendLine("Dilimi olmayan (geçmişte hiçbir yüzde aralığında %59 tutmadı): beraberlik, 1,5 Alt, 3,5 Üst, gol aralıkları.");
+            s.AppendLine("OYNA demeyenler (yüzdesi yine hesaplanır): MS 2, KG Var, KG Yok, 3,5 Alt (ikinci sınamada %59 altı); beraberlik, 1,5 Alt, 3,5 Üst, gol aralıkları (dilimi yok).");
             return s.ToString();
         }
 
