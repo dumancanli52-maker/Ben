@@ -23,7 +23,7 @@ namespace YeniSistem
     public static class SiteVeri
     {
         static readonly DateTime Epoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        public static DateTime TrSaat(double ms) { return Epoch.AddMilliseconds(ms).AddHours(3); }
+        public static DateTime TrSaat(double ms) { return DateTime.SpecifyKind(Epoch.AddMilliseconds(ms).AddHours(3), DateTimeKind.Unspecified); }   // Türkiye saati (türü belirsiz)
 
         // bülten: yalnız futbol (TYPE 1); oranlar: MS1 MSX MS2, 15A 15U, 25A 25U, 35A 35U, KGV KGY
         public static List<BultenMac> Bulten(string json)

@@ -32,6 +32,9 @@ namespace YeniSistem
         public Dictionary<string, double> Oranlar = new Dictionary<string, double>();
         public string Kayit = "";
         public int SkorEv = -1, SkorDep = -1;   // sonuç (gelince)
+        public int IyEv = -1, IyDep = -1;       // ilk yarı sonucu (tek maç, geçmiş maç)
+        public double KgVar;                    // KG Var yüzdesi (aynı skor dağılımından)
+        public int TabloN, SiraEv, SiraDep, PuanEv, PuanDep;   // puan tablosu (tek maç ekranı için)
         public string Tuttu = "";               // OYNA'da: "evet" / "hayır"; değilse boş
 
         // ekran (WPF yalnız özelliklere bağlanır; S ile bitenler sıralama için)
@@ -148,7 +151,7 @@ namespace YeniSistem
         static int Say(List<Tahmin> l, bool oyna) { int n = 0; foreach (Tahmin t in l) if (t.Oyna == oyna) n++; return n; }
 
         // ---------- indirme ----------
-        static string Indir(string adres)
+        internal static string Indir(string adres)
         {
             Exception son = null;
             for (int d = 0; d < 3; d++)
@@ -169,7 +172,7 @@ namespace YeniSistem
         }
 
         // önbellekli: dosya yoksa ya da yasSaat'ten eskiyse indirir; indirilemezse eldeki dosya kullanılır
-        static string Getir(string onbellek, string yol, double yasSaat)
+        internal static string Getir(string onbellek, string yol, double yasSaat)
         {
             string f = Path.Combine(onbellek, yol.Replace('/', '_') + ".json");
             if (File.Exists(f) && (yasSaat < 0 || (DateTime.Now - File.GetLastWriteTime(f)).TotalHours < yasSaat)) return File.ReadAllText(f, Encoding.UTF8);
@@ -183,7 +186,7 @@ namespace YeniSistem
             catch { return File.Exists(f) ? File.ReadAllText(f, Encoding.UTF8) : null; }
         }
 
-        static void HepsiniGetir(string onbellek, List<string> yollar, double yasSaat, string ne)
+        internal static void HepsiniGetir(string onbellek, List<string> yollar, double yasSaat, string ne)
         {
             int i = -1, bitti = 0, n = yollar.Count;
             Thread[] th = new Thread[Math.Max(1, Paralel)];
