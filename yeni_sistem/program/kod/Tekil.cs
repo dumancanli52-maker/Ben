@@ -103,10 +103,18 @@ namespace YeniSistem
             }
             if (gecmis)
             {
-                if (oynanan == null) { t.Durum = lk == null ? "lig arşivde yok" : "maç bitmemiş ya da skoru yok"; return t; }
-                kesim = oynanan.Zaman; t.SkorEv = oynanan.GolEv; t.SkorDep = oynanan.GolDep; t.IyEv = oynanan.IyEv; t.IyDep = oynanan.IyDep;
                 if (gecmisOran == null || (DateTime.Now - gecmisZaman).TotalMinutes > 30) { gecmisOran = Gecmis.Oku(kayitKlasoru); gecmisZaman = DateTime.Now; }
-                GecmisKayit gk; if (gecmisOran.TryGetValue(kod, out gk) && gk.Oran.Count > 0) oran = gk.Oran;
+                GecmisKayit gk; gecmisOran.TryGetValue(kod, out gk);
+                if (gk != null && gk.Oran.Count > 0) oran = gk.Oran;
+                if (oynanan != null) { kesim = oynanan.Zaman; t.SkorEv = oynanan.GolEv; t.SkorDep = oynanan.GolDep; t.IyEv = oynanan.IyEv; t.IyDep = oynanan.IyDep; }
+                else
+                {
+                    // site skoru vermemiş (ya da maç listeye henüz düşmemiş): saat sitenin listesinden ya da kayıttan, skor kayıttan
+                    string f = Yol(onbellek, "Team/" + mb.EvTid + "/Matches"); if (File.Exists(f)) kesim = ListedekiSaat(File.ReadAllText(f, Encoding.UTF8), mb.Mid);
+                    if (kesim == DateTime.MinValue && gk != null) kesim = gk.Saat;
+                    if (kesim == DateTime.MinValue) { t.Durum = lk == null ? "lig arşivde yok" : "maçın saati bulunamadı"; return t; }
+                    if (gk != null && gk.Ev >= 0) { t.SkorEv = gk.Ev; t.SkorDep = gk.Dep; }
+                }
             }
             else
             {
