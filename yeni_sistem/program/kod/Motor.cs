@@ -113,7 +113,8 @@ namespace YeniSistem
         public static int SaatIleri = 36;          // bültenden bu kadar saat sonrasına kadar başlayacak maçlar
         public static int ListeYasSaat = 12;       // takım listesi bundan eskiyse yenilenir
         public static int TabloYasSaat = 3;        // lig tablosu bundan eskiyse yenilenir
-        public static int Paralel = 4;
+        public static int Paralel = 3;
+        public static ThreadPriority Oncelik = ThreadPriority.BelowNormal;   // indirme iş parçacıkları pencerenin önüne geçmesin
 
         // durum (ekran okur; başka iş parçacığından yazılır)
         static readonly object kilit = new object();
@@ -202,7 +203,7 @@ namespace YeniSistem
                         if (b % 20 == 0 || b == n) Yaz(ne + ": " + b + " / " + n);
                     }
                 });
-                th[k].IsBackground = true; th[k].Start();
+                th[k].IsBackground = true; th[k].Priority = Oncelik; th[k].Start();
             }
             foreach (Thread t in th) t.Join();
         }
