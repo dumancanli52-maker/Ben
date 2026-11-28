@@ -41,6 +41,8 @@ namespace YeniSistem
                 int iK = Array.IndexOf(h, "kod"), iS = Array.IndexOf(h, "mac_saati"), iT = Array.IndexOf(h, "tarih");
                 int iE = Array.IndexOf(h, "skor_ev"), iD = Array.IndexOf(h, "skor_dep"); if (iE < 0) { iE = Array.IndexOf(h, "ms_ev"); iD = Array.IndexOf(h, "ms_dep"); }
                 int iU = Array.IndexOf(h, "nesine_25U"), iA = Array.IndexOf(h, "nesine_25A");
+                string[] ekAd = new string[] { "MS1", "MS2", "KGV", "KGY" }; int[] ekI = new int[4];
+                for (int q = 0; q < 4; q++) ekI[q] = Array.IndexOf(h, "nesine_" + ekAd[q]);
                 if (iK < 0) continue;
                 for (int r = 1; r < L.Length; r++)
                 {
@@ -54,6 +56,7 @@ namespace YeniSistem
                     double u = iU >= 0 ? Sayi(c[iU]) : double.NaN, a = iA >= 0 ? Sayi(c[iA]) : double.NaN;
                     if (!g.Oran.ContainsKey("25U") && u > 1) g.Oran["25U"] = u;
                     if (!g.Oran.ContainsKey("25A") && a > 1) g.Oran["25A"] = a;
+                    for (int q = 0; q < 4; q++) { if (ekI[q] < 0 || g.Oran.ContainsKey(ekAd[q])) continue; double v = Sayi(c[ekI[q]]); if (v > 1) g.Oran[ekAd[q]] = v; }
                 }
             }
             // sitenin kaydedilen oranları (önce 'son', yoksa en son satır); kayıttaki orandan önce gelir
@@ -66,11 +69,16 @@ namespace YeniSistem
                 bool s = c[2] == "son"; bool vardi; if (son.TryGetValue(c[0], out vardi) && vardi && !s) continue;
                 foreach (string part in c[4].Split('|'))
                 {
-                    string[] p = part.Split(':'); if (p.Length < 3 || p[0] != "12" || p[1] != "2.50") continue;
+                    string[] p = part.Split(':'); if (p.Length < 3) continue;
+                    string[] ad = null;
+                    if (p[0] == "12" && p[1] == "2.50") ad = new string[] { "25A", "25U" };
+                    else if (p[0] == "1" && p[1] == "0.00") ad = new string[] { "MS1", "MSX", "MS2" };
+                    else if (p[0] == "38" && p[1] == "0.00") ad = new string[] { "KGV", "KGY" };
+                    if (ad == null) continue;
                     foreach (string o in p[2].Split('/'))
                     {
                         string[] q = o.Split('='); if (q.Length != 2) continue; double v = Sayi(q[1]); if (!(v > 1)) continue;
-                        if (q[0] == "1") g.Oran["25A"] = v; else if (q[0] == "2") g.Oran["25U"] = v;
+                        int ni; if (int.TryParse(q[0], out ni) && ni >= 1 && ni <= ad.Length) g.Oran[ad[ni - 1]] = v;
                     }
                     son[c[0]] = s;
                 }
@@ -114,6 +122,8 @@ namespace YeniSistem
             return l;
         }
 
+        public static string Anahtar(string bahis) { for (int i = 0; i < Karar.Ad.Length; i++) if (Karar.Ad[i] == bahis) return Karar.Anahtar[i]; return bahis; }
+
         // programın kayıt dosyasına (kalibrasyon_verisi.csv) yeni sistemin yüzdeleri ve kararı yazılır; eski karar karar_eski'de kalır.
         // Dosya yazım anında yeniden okunur (bu arada eklenen satır kaybolmaz); önce .tmp, sonra yerine geçer, eskisi _yedek. Değişen satır sayısı döner.
         public static int KayitYaz(string yol, System.Collections.IDictionary map)
@@ -147,10 +157,10 @@ namespace YeniSistem
                 set("gol_aralik", "45");
                 bool oy = ok && t.Oyna;
                 set("karar", oy ? "oyna" : "oynama");
-                set("karar_bahis", oy ? (t.Bahis == "2,5 Üst" ? "25U" : "25A") : "");
+                set("karar_bahis", oy ? Anahtar(t.Bahis) : "");
                 set("karar_yuzde", oy ? Math.Round(100 * t.Yuzde).ToString(Inv) : "");
                 set("karar_not", (ok ? t.KararNeden : t.Durum).Replace(';', ','));
-                set("karar_yol", "yeni sistem"); set("karar_kural", "yeni sistem"); set("oranlar_katiliyor", "");
+                set("karar_yol", "yeni sistem"); set("karar_kural", Karar.Surum); set("oranlar_katiliyor", "");
                 string kt = "";
                 if (oy)
                 {

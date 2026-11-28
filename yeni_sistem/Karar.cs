@@ -17,16 +17,16 @@ namespace YeniSistem
     public static class Karar
     {
         public const double OranEnAz = 1.30;
-        // bahis anahtarı, ekranda adı, dilim alt, dilim üst (yüzde, 0-1), geçmişte maç, geçmişte tuttu
-        public static readonly string[] Anahtar = new string[] { "25U", "25A" };
-        public static readonly string[] Ad = new string[] { "2,5 Üst", "2,5 Alt" };
-        public static readonly double[] Alt = new double[] { 0.66, 0.60 };
-        public static readonly double[] Ust = new double[] { 0.86, 0.72 };
-        public static readonly int[] GecmisMac = new int[] { 178, 290 };
-        public static readonly double[] GecmisTuttu = new double[] { 0.640, 0.628 };
-        // 1,5 Üst (dilim %60-72, 79 maç %68,4) de kullanıcının kararıyla oynanmaz: site oranı ortalama 1,11, dilimdeyken bile yalnız %31'i 1,30+; yüzdesi yalnız bilgi.
-        // 3,5 Alt (dilim %62-74, 263 maç %64,6) kullanıcının kararıyla oynanacak bahis değil (oranı çoğunlukla 1,30 altı); yüzdesi yalnız bilgi.
-        // Destek şartı olarak da sınandı: 2,5 Alt dilimindeki 290 maçın hepsinde 3,5 Alt zaten %78+ (aynı dağılım): ek bilgi yok.
+        public const string Surum = "yeni sistem 2";   // kayıtlarda karar_kural; değişince kayıtlar yeniden hesaplanır
+        // 28.11.2026 (2. hâl): kullanıcının şartı: geçmişte o yüzde diliminde %59 ve üstü tutan bahis (en az 60 maç, oran 1,30+). Önce %62 kullanılmıştı (benim eklediğim şart, yanlış).
+        // 4.610 oranlı maç, şutsuz: 6 bahis birlikte 813 bahis %62,4 (yarılar %60,2 / %64,3), kâr -%8,9; yalnız 2,5 Üst / Alt 429 bahis %62,5, kâr -%11,1.
+        public static readonly string[] Anahtar = new string[] { "25U", "25A", "MS1", "MS2", "KGV", "KGY" };
+        public static readonly string[] Ad = new string[] { "2,5 Üst", "2,5 Alt", "MS 1", "MS 2", "KG Var", "KG Yok" };
+        public static readonly double[] Alt = new double[] { 0.66, 0.60, 0.64, 0.56, 0.68, 0.62 };
+        public static readonly double[] Ust = new double[] { 0.86, 0.72, 0.78, 0.80, 0.80, 0.80 };
+        public static readonly int[] GecmisMac = new int[] { 178, 290, 85, 169, 117, 119 };
+        public static readonly double[] GecmisTuttu = new double[] { 0.640, 0.628, 0.612, 0.598, 0.607, 0.613 };
+        // 1,5 Üst (oran ortalama 1,11) ve 3,5 Alt (oranı çoğunlukla 1,30 altı) kullanıcının kararıyla oynanmaz; yüzdesi yalnız bilgi.
 
         // ekrandaki "Nasıl karar veriyoruz" yazısı: buradaki sabitlerden üretilir (kullanıcının 6. şartı)
         public static string Anlatim()
@@ -46,14 +46,23 @@ namespace YeniSistem
             s.AppendLine("OYNA şartı (hepsi birden):");
             for (int i = 0; i < Anahtar.Length; i++)
                 s.AppendLine("  " + Ad[i] + ": yüzde %" + Math.Round(Alt[i] * 100) + " ile %" + Math.Round(Ust[i] * 100) + " arasında (geçmişte bu dilimde " + GecmisMac[i] + " maç, %" + (GecmisTuttu[i] * 100).ToString("0.0", tr) + " tuttu)");
+            s.AppendLine("  Dilimler: geçmişte o yüzde aralığında en az 60 maç, %59 ve üstü tutmuş (senin şartın).");
             s.AppendLine("  Sitenin oranı " + OranEnAz.ToString("0.00", tr) + " ve üstü (oran yalnız bu süzgeçte kullanılır, yüzdeye karışmaz).");
             s.AppendLine("  Maç başına tek bahis: birden çok bahis uyarsa yüzdesi kendi diliminin alt sınırından en uzak olan.");
             s.AppendLine();
-            s.AppendLine("Yalnız bilgi (oynanmaz): MS 1 / X / 2, gol aralıkları, 1,5 Üst, 3,5 Alt.");
+            s.AppendLine("Yalnız bilgi (oynanmaz): beraberlik, gol aralıkları, 1,5 Üst, 3,5 Alt.");
             return s.ToString();
         }
 
-        public static double Yuzde(string anahtar, AltUst a)
+        public static double KgVar(MsTahmin ms)
+        {
+            if (ms == null || ms.Skor == null) return double.NaN;
+            int n = ms.Skor.GetLength(0); double kg = 0;
+            for (int i = 1; i < n; i++) for (int j = 1; j < n; j++) kg += ms.Skor[i, j];
+            return kg;
+        }
+
+        public static double Yuzde(string anahtar, MsTahmin ms, AltUst a)
         {
             switch (anahtar)
             {
@@ -61,6 +70,10 @@ namespace YeniSistem
                 case "25U": return a.Ust25;
                 case "25A": return 1.0 - a.Ust25;
                 case "35A": return 1.0 - a.Ust35;
+                case "MS1": return ms.P1;
+                case "MS2": return ms.P2;
+                case "KGV": return KgVar(ms);
+                case "KGY": return 1.0 - KgVar(ms);
             }
             return double.NaN;
         }
@@ -73,7 +86,7 @@ namespace YeniSistem
             int en = -1; double enPay = -1; bool dilimde = false;
             for (int i = 0; i < Anahtar.Length; i++)
             {
-                double p = Yuzde(Anahtar[i], a);
+                double p = Yuzde(Anahtar[i], ms, a);
                 if (p < Alt[i] || p >= Ust[i]) continue;
                 dilimde = true;
                 double o; if (oran == null || !oran.TryGetValue(Anahtar[i], out o) || o < OranEnAz) continue;
@@ -81,7 +94,7 @@ namespace YeniSistem
                 if (pay > enPay) { enPay = pay; en = i; }
             }
             if (en < 0) { k.Neden = dilimde ? "dilimdeki bahsin oranı 1,30 altı ya da yok" : "hiçbir bahis dilimde değil"; return k; }
-            k.Oyna = true; k.Bahis = Ad[en]; k.Yuzde = Yuzde(Anahtar[en], a); k.Oran = oran[Anahtar[en]];
+            k.Oyna = true; k.Bahis = Ad[en]; k.Yuzde = Yuzde(Anahtar[en], ms, a); k.Oran = oran[Anahtar[en]];
             k.Neden = "dilim %" + Math.Round(Alt[en] * 100) + "-" + Math.Round(Ust[en] * 100) + " (geçmişte " + GecmisMac[en] + " maç, %" + Math.Round(GecmisTuttu[en] * 100) + " tuttu)";
             return k;
         }

@@ -96,6 +96,10 @@ namespace YeniSistem
                 case "2,5 Alt": return top <= 2;
                 case "1,5 Üst": return top >= 2;
                 case "3,5 Alt": return top <= 3;
+                case "MS 1": return ev > dep;
+                case "MS 2": return dep > ev;
+                case "KG Var": return ev > 0 && dep > 0;
+                case "KG Yok": return ev == 0 || dep == 0;
             }
             return false;
         }
