@@ -69,9 +69,16 @@ namespace YeniSistem
         }
 
         // kok: yeni sistemin veri klasörü (veri\ önbellek); kayitKlasoru: programın kayıt klasörü (geçmiş oranlar için)
+        // 160: ekrandan (Tek maç, Kupon) gelen analiz önce gelir: arka plandaki kayıt işi OnBekleyen > 0 iken bekler
+        static int onBekleyen;
+        public static int OnBekleyen { get { return System.Threading.Thread.VolatileRead(ref onBekleyen); } }
+        public static int IkiTakimYasSaat = 6;   // 160: maç öncesinde iki takımın listesi bundan eskiyse yenilenir (önce 1 saat: site istekleri kısıyordu)
+
         public static Tahmin Analiz(string kok, string kayitKlasoru, string kod, bool gecmis)
         {
-            return Analiz(kok, kayitKlasoru, kod, gecmis, false);
+            System.Threading.Interlocked.Increment(ref onBekleyen);
+            try { return Analiz(kok, kayitKlasoru, kod, gecmis, false); }
+            finally { System.Threading.Interlocked.Decrement(ref onBekleyen); }
         }
 
         // sadeceOnbellek: siteye gidilmez, yalnız bilgisayardaki veriyle (kayıtların toplu hesabı; site isteklerimizi kısarken beklemesin)
@@ -96,7 +103,7 @@ namespace YeniSistem
             Dictionary<string, int> so = SiteVeri.Tablo(Motor.Getir(onbellek, "HeadToHead/" + kod + "/LeagueTable", gecmis ? -1 : Motor.TabloYasSaat));
             // takım listeleri: iki takım her zaman taze, ligdeki diğerleri 12 saatte bir (geçmiş maçta yalnız eksikse)
             List<string> ikili = new List<string> { "Team/" + mb.EvTid + "/Matches", "Team/" + mb.DepTid + "/Matches" };
-            Motor.HepsiniGetir(onbellek, ikili, gecmis ? Motor.ListeYasSaat : 1, "Takım listesi");
+            Motor.HepsiniGetir(onbellek, ikili, gecmis ? Motor.ListeYasSaat : IkiTakimYasSaat, "Takım listesi");
             List<string> takim = new List<string> { mb.EvTid, mb.DepTid }; List<string> yol = new List<string>();
             if (so != null) foreach (string k in so.Keys) if (k != mb.EvTid && k != mb.DepTid) { takim.Add(k); yol.Add("Team/" + k + "/Matches"); }
             Motor.HepsiniGetir(onbellek, yol, gecmis ? -1 : Motor.ListeYasSaat, "Takım listesi");
