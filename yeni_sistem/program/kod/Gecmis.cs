@@ -123,7 +123,9 @@ namespace YeniSistem
             string[] h = L[0].TrimStart('\uFEFF').Split(';');
             Dictionary<string, int> ix = new Dictionary<string, int>(); for (int i = 0; i < h.Length; i++) ix[h[i]] = i;
             foreach (string need in new string[] { "kod", "url", "karar", "karar_bahis", "karar_yuzde", "karar_not", "karar_tuttu", "skor_ev", "skor_dep" }) if (!ix.ContainsKey(need)) return 0;
-            List<string> biziy = new List<string>(); foreach (string c in h) if (c.StartsWith("biz_IY", StringComparison.Ordinal)) biziy.Add(c);
+            // eski hesabın ara yüzdeleri temizlenir (Kayıtlar önce son_* yüzdesini gösterir; eski "son yüzde" yeni sistemin yüzdesinin önüne geçiyordu)
+            List<string> biziy = new List<string>();
+            foreach (string c in h) if (c.StartsWith("biz_IY", StringComparison.Ordinal) || c.StartsWith("son_", StringComparison.Ordinal) || c.StartsWith("taban_", StringComparison.Ordinal) || c.StartsWith("once_", StringComparison.Ordinal) || c == "bagli_ms") biziy.Add(c);
             System.Text.RegularExpressions.Regex rk = new System.Text.RegularExpressions.Regex(@"(?i)(?:istatistik\.nesine\.com/|mac-merkezi/\d{8}/)(\d+)");
             StringBuilder sb = new StringBuilder(); sb.Append(L[0].TrimStart('\uFEFF')).Append("\r\n"); int n = 0;
             for (int r = 1; r < L.Length; r++)
