@@ -74,6 +74,8 @@ namespace YeniSistem
                     if (p[0] == "12" && p[1] == "2.50") ad = new string[] { "25A", "25U" };
                     else if (p[0] == "1" && p[1] == "0.00") ad = new string[] { "MS1", "MSX", "MS2" };
                     else if (p[0] == "38" && p[1] == "0.00") ad = new string[] { "KGV", "KGY" };
+                    else if (p[0] == "11" && p[1] == "1.50") ad = new string[] { "15A", "15U" };
+                    else if (p[0] == "13" && p[1] == "3.50") ad = new string[] { "35A", "35U" };
                     if (ad == null) continue;
                     foreach (string o in p[2].Split('/'))
                     {

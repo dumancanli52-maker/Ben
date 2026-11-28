@@ -10,23 +10,23 @@ namespace YeniSistem
 {
     public sealed class KararSonuc
     {
-        public bool Oyna; public string Bahis = "", Neden = "";
+        public bool Oyna; public string Bahis = "", Neden = "", Diger = "";   // Diger: şartı geçen öbür bahisler
         public double Yuzde, Oran;
     }
 
     public static class Karar
     {
         public const double OranEnAz = 1.30;
-        public const string Surum = "yeni sistem 2";   // kayıtlarda karar_kural; değişince kayıtlar yeniden hesaplanır
-        // 28.11.2026 (2. hâl): kullanıcının şartı: geçmişte o yüzde diliminde %59 ve üstü tutan bahis (en az 60 maç, oran 1,30+). Önce %62 kullanılmıştı (benim eklediğim şart, yanlış).
-        // 4.610 oranlı maç, şutsuz: 6 bahis birlikte 813 bahis %62,4 (yarılar %60,2 / %64,3), kâr -%8,9; yalnız 2,5 Üst / Alt 429 bahis %62,5, kâr -%11,1.
-        public static readonly string[] Anahtar = new string[] { "25U", "25A", "MS1", "MS2", "KGV", "KGY" };
-        public static readonly string[] Ad = new string[] { "2,5 Üst", "2,5 Alt", "MS 1", "MS 2", "KG Var", "KG Yok" };
-        public static readonly double[] Alt = new double[] { 0.66, 0.60, 0.64, 0.56, 0.68, 0.62 };
-        public static readonly double[] Ust = new double[] { 0.86, 0.72, 0.78, 0.80, 0.80, 0.80 };
-        public static readonly int[] GecmisMac = new int[] { 178, 290, 85, 169, 117, 119 };
-        public static readonly double[] GecmisTuttu = new double[] { 0.640, 0.628, 0.612, 0.598, 0.607, 0.613 };
-        // 1,5 Üst (oran ortalama 1,11) ve 3,5 Alt (oranı çoğunlukla 1,30 altı) kullanıcının kararıyla oynanmaz; yüzdesi yalnız bilgi.
+        public const string Surum = "yeni sistem 3";   // kayıtlarda karar_kural; değişince kayıtlar yeniden hesaplanır
+        // 28.11.2026 (3. hâl), kullanıcının 9. şartı: HER bahis kendi yüzde dilimine bakılır; dilim = geçmişte en az 60 maç, %59 ve üstü tutmuş aralık, oran 1,30+.
+        // Uyan bahislerin hepsi yazılır, en değerlisi (dilimi geçmişte en çok tutan) OYNA. 4.610 oranlı geçmiş maç (yeni sistemle, şutsuz):
+        // birlikte 1.081 bahis %63,1 (yarılar %60,5 / %65,5), kâr -%9,4. Dilimi olmayan: beraberlik, 1,5 Alt, 3,5 Üst, gol aralıkları (0-1 / 2-3 / 4-5 / 6+).
+        public static readonly string[] Anahtar = new string[] { "15U", "25U", "35A", "25A", "KGY", "MS1", "KGV", "MS2" };
+        public static readonly string[] Ad = new string[] { "1,5 Üst", "2,5 Üst", "3,5 Alt", "2,5 Alt", "KG Yok", "MS 1", "KG Var", "MS 2" };
+        public static readonly double[] Alt = new double[] { 0.60, 0.68, 0.62, 0.60, 0.62, 0.64, 0.68, 0.56 };
+        public static readonly double[] Ust = new double[] { 0.72, 0.86, 0.74, 0.72, 0.80, 0.78, 0.80, 0.80 };
+        public static readonly int[] GecmisMac = new int[] { 80, 98, 273, 272, 119, 85, 117, 169 };
+        public static readonly double[] GecmisTuttu = new double[] { 0.675, 0.653, 0.637, 0.618, 0.613, 0.612, 0.607, 0.598 };
 
         // ekrandaki "Nasıl karar veriyoruz" yazısı: buradaki sabitlerden üretilir (kullanıcının 6. şartı)
         public static string Anlatim()
@@ -48,9 +48,9 @@ namespace YeniSistem
                 s.AppendLine("  " + Ad[i] + ": yüzde %" + Math.Round(Alt[i] * 100) + " ile %" + Math.Round(Ust[i] * 100) + " arasında (geçmişte bu dilimde " + GecmisMac[i] + " maç, %" + (GecmisTuttu[i] * 100).ToString("0.0", tr) + " tuttu)");
             s.AppendLine("  Dilimler: geçmişte o yüzde aralığında en az 60 maç, %59 ve üstü tutmuş (senin şartın).");
             s.AppendLine("  Sitenin oranı " + OranEnAz.ToString("0.00", tr) + " ve üstü (oran yalnız bu süzgeçte kullanılır, yüzdeye karışmaz).");
-            s.AppendLine("  Maç başına tek bahis: birden çok bahis uyarsa yüzdesi kendi diliminin alt sınırından en uzak olan.");
+            s.AppendLine("  Şartı geçen bahislerin hepsi yazılır; OYNA olarak en değerlisi (dilimi geçmişte en çok tutan) verilir.");
             s.AppendLine();
-            s.AppendLine("Yalnız bilgi (oynanmaz): beraberlik, gol aralıkları, 1,5 Üst, 3,5 Alt.");
+            s.AppendLine("Dilimi olmayan (geçmişte hiçbir yüzde aralığında %59 tutmadı): beraberlik, 1,5 Alt, 3,5 Üst, gol aralıkları.");
             return s.ToString();
         }
 
@@ -78,24 +78,32 @@ namespace YeniSistem
             return double.NaN;
         }
 
-        // oran: bahis anahtarı -> sitenin oranı (yoksa anahtar yok)
+        // oran: bahis anahtarı -> sitenin oranı (yoksa anahtar yok). Uyanların hepsi Neden'de; en değerli (geçmişte en çok tutan dilim) OYNA.
         public static KararSonuc Ver(MsTahmin ms, AltUst a, Dictionary<string, double> oran)
         {
             KararSonuc k = new KararSonuc();
             if (ms == null || !ms.Gecerli || a == null || !a.Gecerli) { k.Neden = ms == null ? "hesap yok" : ms.Neden; return k; }
-            int en = -1; double enPay = -1; bool dilimde = false;
+            System.Globalization.CultureInfo tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+            List<int> uyan = new List<int>(); bool dilimde = false;
             for (int i = 0; i < Anahtar.Length; i++)
             {
                 double p = Yuzde(Anahtar[i], ms, a);
-                if (p < Alt[i] || p >= Ust[i]) continue;
+                if (double.IsNaN(p) || p < Alt[i] || p >= Ust[i]) continue;
                 dilimde = true;
                 double o; if (oran == null || !oran.TryGetValue(Anahtar[i], out o) || o < OranEnAz) continue;
-                double pay = p - Alt[i];
-                if (pay > enPay) { enPay = pay; en = i; }
+                uyan.Add(i);   // dizi geçmiş tutma oranına göre sıralı: ilk uyan en değerli
             }
-            if (en < 0) { k.Neden = dilimde ? "dilimdeki bahsin oranı 1,30 altı ya da yok" : "hiçbir bahis dilimde değil"; return k; }
+            if (uyan.Count == 0) { k.Neden = dilimde ? "dilimdeki bahsin oranı 1,30 altı ya da yok" : "hiçbir bahis dilimde değil"; return k; }
+            int en = uyan[0];
             k.Oyna = true; k.Bahis = Ad[en]; k.Yuzde = Yuzde(Anahtar[en], ms, a); k.Oran = oran[Anahtar[en]];
-            k.Neden = "dilim %" + Math.Round(Alt[en] * 100) + "-" + Math.Round(Ust[en] * 100) + " (geçmişte " + GecmisMac[en] + " maç, %" + Math.Round(GecmisTuttu[en] * 100) + " tuttu)";
+            k.Neden = "dilim %" + Math.Round(Alt[en] * 100) + "-" + Math.Round(Ust[en] * 100) + " (geçmişte " + GecmisMac[en] + " maç, %" + (GecmisTuttu[en] * 100).ToString("0.0", tr) + " tuttu)";
+            if (uyan.Count > 1)
+            {
+                List<string> d = new List<string>();
+                for (int j = 1; j < uyan.Count; j++) { int i = uyan[j]; d.Add(Ad[i] + " %" + Math.Round(100 * Yuzde(Anahtar[i], ms, a)) + " @" + oran[Anahtar[i]].ToString("0.00", tr)); }
+                k.Neden += " · şartı geçen öbür bahisler: " + string.Join(", ", d.ToArray());
+                k.Diger = string.Join(", ", d.ToArray());
+            }
             return k;
         }
     }
