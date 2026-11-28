@@ -171,6 +171,7 @@ namespace YeniSistem
                     else if (t.SkorEv >= 0) kt = Kayit.BahisTuttu(t.Bahis, t.SkorEv, t.SkorDep) ? "1" : "0";
                 }
                 set("karar_tuttu", kt);
+                if (get("skor_ev").Length == 0 && t.SkorEv >= 0 && t.Saat < DateTime.UtcNow.AddHours(3)) { set("skor_ev", t.SkorEv.ToString()); set("skor_dep", t.SkorDep.ToString()); if (get("skor_kaynagi").Length == 0) set("skor_kaynagi", "site"); }   // 162
                 foreach (string col in new string[] { "deger_bahis", "deger_yuzde", "deger_oran", "deger_tuttu", "xg_onay" }) set(col, "");
                 string yeni = string.Join(";", c); if (yeni != L[r]) n++;
                 sb.Append(yeni).Append("\r\n");
@@ -182,8 +183,8 @@ namespace YeniSistem
             for (int d = 0; ; d++)
             {
                 try { File.Replace(tmp, yol, yedek); break; }
-                catch (IOException) { if (d >= 4) throw; System.Threading.Thread.Sleep(400 * (d + 1)); }
-                catch (UnauthorizedAccessException) { if (d >= 4) throw; System.Threading.Thread.Sleep(400 * (d + 1)); }
+                catch (IOException) { if (d >= 9) throw; System.Threading.Thread.Sleep(1000 * (d + 1)); }   // 162: kayıt o an başka yerden yazılıyorsa bekle
+                catch (UnauthorizedAccessException) { if (d >= 9) throw; System.Threading.Thread.Sleep(1000 * (d + 1)); }
             }
             return n;
         }
